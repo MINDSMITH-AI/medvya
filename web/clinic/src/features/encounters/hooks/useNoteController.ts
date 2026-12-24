@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
@@ -70,14 +70,17 @@ export function useNoteController(encounterId: string, canSign: boolean, timeZon
   };
   const queue = (d: ReturnType<typeof draft>) => { if (d) saver.edit(d); };
 
+  // The server's first answer: state is taken during render; the form and the saver are filled in the effect.
+  if (held && templateKey === null) {
+    setTemplateKey(held.templateKey);
+    setConsent(held.recordingConsent ?? null);
+    setSavedComplaint({ source: held.chiefComplaintSource ?? null, text: held.sections[complaintSection] });
+  }
   useEffect(() => {
     if (held && keyRef.current === null) {
       keyRef.current = held.templateKey;
       saver.setBase(held);
       form.reset({ sections: held.sections });
-      setTemplateKey(held.templateKey);
-      setConsent(held.recordingConsent ?? null);
-      setSavedComplaint({ source: held.chiefComplaintSource ?? null, text: held.sections[complaintSection] });
     }
   }, [held, form, saver]);
 
@@ -85,15 +88,17 @@ export function useNoteController(encounterId: string, canSign: boolean, timeZon
   // A complaint the doctor typed is never replaced; no complaint from the nurse leaves the field blank.
   const offered = prefill.data?.chiefComplaint;
   const offeredOnce = useRef(false);
-  useEffect(() => {
-    if (offeredOnce.current || !offered || !isDraft || !templateKey || !catalog.data) return;
+  const fillComplaint = useEffectEvent((complaint: IntakeComplaint) => {
     offeredOnce.current = true;
-    const text = complaintToPrefill(form.getValues(`sections.${complaintSection}`), offered);
+    const text = complaintToPrefill(form.getValues(`sections.${complaintSection}`), complaint);
     if (!text) return;
     form.setValue(`sections.${complaintSection}`, text);
-    setPrefilled(offered);
+    setPrefilled(complaint);
     queue(draft(form.getValues('sections')));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the note, its template and the offer are all loaded
+  });
+  useEffect(() => {
+    if (offeredOnce.current || !offered || !isDraft || !templateKey || !catalog.data) return;
+    fillComplaint(offered);
   }, [offered, isDraft, templateKey, catalog.data]);
 
   // Leaving the page saves what is typed, and so does a reload or a closed tab (pagehide, with keepalive); closing the tab warns while text is
