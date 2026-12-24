@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Medvya.Leads.Infrastructure.Persistence;
 
-/// <summary>Sales leads from the public site. Not clinic data, so no tenant filter; the module role may only add and read rows.</summary>
+/// <summary>Sales leads from the public site. Not clinic data, so no tenant filter; the module role may add, read and (for retention, #872) delete rows, never update them.</summary>
 public sealed class LeadsDbContext(DbContextOptions<LeadsDbContext> options) : DbContext(options)
 {
     public DbSet<DemoRequest> DemoRequests => Set<DemoRequest>();

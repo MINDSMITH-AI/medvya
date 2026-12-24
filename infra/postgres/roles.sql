@@ -115,7 +115,7 @@ INSERT INTO module_grants VALUES
     ('billing',       'medvya_billing',       'SELECT, INSERT, UPDATE'),
     -- Scheduling: not in reporting, because appointments hold the free-text visit reason (SensitiveHealth).
     ('scheduling',    'medvya_scheduling',    'SELECT, INSERT, UPDATE, DELETE'),
-    -- Leads: demo requests from the public site. Add and read only; corrections and deletion are an administrator's job.
+    -- Leads: demo requests from the public site. Add and read here; DELETE for retention is in table-rights.sql; corrections are an administrator's job.
     ('leads',         'medvya_leads',         'SELECT, INSERT'),
     -- Notifications: messages and attempts; no DELETE (attempts are the delivery history). No access to patients or scheduling.
     ('notifications', 'medvya_notifications', 'SELECT, INSERT, UPDATE'),

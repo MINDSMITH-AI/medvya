@@ -136,6 +136,22 @@ public static class DatabaseMigrator
         return rows;
     }
 
+    /// <summary>
+    /// The production check (MDV-P1-039): how many staff accounts belong to the development sign-in provider. Every synthetic seeder that makes
+    /// staff writes them (tools/synthetic-data-generator) and no real sign-in can. Counts only. Run as medvya_migrator (it becomes the owner, as
+    /// <see cref="ApplyAsync"/> does) or an administrator.
+    /// shortcut: identity.Users only, the one place a seed leaves a mark outside row-level security. A synthetic organisation typed through the
+    /// product, or a patients-only seed, is tenant data this login cannot see: the operator reads the organisation list instead
+    /// (docs/runbooks/production-launch.md). Widen this only with a reviewed cross-tenant read, never by bypassing the policies.
+    /// </summary>
+    public static async Task<long> SyntheticAccountsAsync(NpgsqlConnection connection, CancellationToken ct = default)
+    {
+        await using (var role = new NpgsqlCommand("SET ROLE medvya_owner", connection)) await role.ExecuteNonQueryAsync(ct);
+        await using var cmd = new NpgsqlCommand("SELECT count(*) FROM identity.\"Users\" WHERE \"Issuer\" = @issuer", connection);
+        cmd.Parameters.AddWithValue("issuer", Medvya.Identity.Domain.IdentityProviders.Development);
+        return (long)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
     static async Task Migrate(DbContext db, CancellationToken ct)
     {
         await using (db)

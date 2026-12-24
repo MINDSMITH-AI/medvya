@@ -1,5 +1,5 @@
 /** A message sent to the patient about a visit, as reception sees it (MDV-P1-032/033): status and a short code, never text or address. */
-export type MessageKind = 'Confirmation' | 'Rescheduled' | 'Cancelled' | 'Reminder24h' | 'Reminder2h';
+export type MessageKind = 'Confirmation' | 'Rescheduled' | 'Cancelled' | 'Reminder24h' | 'Reminder2h' | 'NeedsRebooking' | 'SeriesCancelled' | 'WaitlistOffer';
 export type MessageChannel = 'Email' | 'Sms';
 export type MessageStatus = 'Queued' | 'Sent' | 'Delivered' | 'Failed' | 'Bounced' | 'Cancelled' | 'Suppressed';
 
