@@ -733,6 +733,24 @@ public sealed partial class NotificationsTests(PostgresFixture sql) : IClassFixt
         Assert.Equal("reminder24h:on>off", saved.Detail); // the before and after of what changed, nothing else
     }
 
+    // SAFETY: mutation check: dropping the preferences check in NotificationSender.ProcessAsync -> this test failed (the reminder went out).
+    [Fact]
+    public async Task AReminderQueuedWhileItsTypeWasBeingTurnedOffIsCancelledNotSent()
+    {
+        var visit = await BookTuesdayAsync();
+        await RunJobAsync();
+        await Save(p => p with { Reminder24h = false });
+        await using (var db = sql.Notifications(h.Tenant)) // the booking's job had read the old setting and queues just after the save
+            await db.Notifications.Where(n => n.AppointmentId == visit.Id && n.Kind == NotificationKind.Reminder24h)
+                .ExecuteUpdateAsync(s => s.SetProperty(n => n.Status, NotificationStatus.Queued).SetProperty(n => n.FailureCode, (string?)null));
+        var before = (email.Sent.Count, smsGateway.Sent.Count);
+
+        h.Clock.Advance(Tuesday(10).AddHours(-24) - h.Clock.GetUtcNow());
+        await RunJobAsync();
+        Assert.Equal(before, (email.Sent.Count, smsGateway.Sent.Count));
+        Assert.All((await RowsAsync(visit.Id)).Where(r => r.Kind == NotificationKind.Reminder24h), r => Assert.Equal((NotificationStatus.Cancelled, "turned_off"), (r.Status, r.FailureCode)));
+    }
+
     [Fact]
     public void TheAuditDetailListsEveryChangedSettingAndFitsTheColumn()
     {
@@ -832,6 +850,16 @@ public sealed partial class NotificationsTests(PostgresFixture sql) : IClassFixt
             }
         }
     }
+
+    // SAFETY: mutation check: making MessageCatalog.Validated return the text unchecked -> every case failed.
+    [Theory]
+    [InlineData("Reminder", "Your appointment at {#var#} is on {#var#} at {#var#} for {diagnosis}.")]
+    [InlineData("Reminder", "Your appointment at {#var#} is on {#var#} at {#var#} for {{Medicine}}.")]
+    [InlineData("Reminder", "Your appointment at {#var#} is on {#var#} at {#var#} for {#var#}.")] // an unnamed fourth value
+    [InlineData("Reminder", "Your appointment at {#var#} is on {#var#} for {reason}.")]
+    [InlineData("Reminder: {visitType}", "Your appointment at {#var#} is on {#var#} at {#var#}.")]
+    public void ATemplateWithAClinicalMergeFieldIsRejected(string subject, string text) =>
+        Assert.Throws<ArgumentException>(() => MessageCatalog.Validated(subject, text));
 
     [Fact]
     public async Task TheJobFindsATenantOnlyOnceItHasWrittenAnEvent()
