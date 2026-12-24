@@ -44,6 +44,7 @@ public sealed class JobRegistrationTests(PostgresFixture sql) : IClassFixture<Po
         await registration.ExecuteTask!;
 
         Assert.Equal(1L, await Admin(Registered));
+        Assert.Equal(1L, await Admin("SELECT count(*) FROM hangfire.set WHERE key = 'recurring-jobs' AND value = 'lead-retention'")); // #872
         Assert.DoesNotContain(log.Entries, e => e.Level == LogLevel.Error);
     }
 

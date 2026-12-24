@@ -78,7 +78,15 @@ Staff sign-in needs the first two, or the app refuses every sign-in with "the pr
 
 4. **Invite each person at the address they sign in with.** An invitation (clinic staff, platform console team) is accepted only by the account whose sign-in name or email is the invited address. Entra always sends the sign-in name (`preferred_username`), and both sign-ins (staff and console) request the `email` scope, so Entra also sends the account's mailbox address (`email`) when the directory has one. Set the user's **Email** (mail) in Entra when they are invited at a mailbox address that differs from their sign-in name; nothing to add in Token configuration. If user consent is turned off in the directory, grant admin consent for Microsoft Graph `email` (API permissions) on both app registrations.
 
-Branding of the hosted sign-in pages (email code, MFA set-up, recovery) is set by `infra/entra/branding.sh` (MDV-P1-060): logo, colour and text from `infra/entra/branding/`, per country. A tenant administrator runs it; it is idempotent and holds no secret.
+Branding of the hosted sign-in pages (email code, MFA set-up, recovery) is set by `infra/entra/branding.sh` (MDV-P1-060): logos, background, colour and text from `infra/entra/branding/`, per country (one country per tenant: the default branding is tenant-wide). A tenant administrator (Organizational Branding Administrator) runs it; it is idempotent and holds no secret. It needs `az` and `jq`.
+
+```
+infra/entra/branding.sh <tenant-id> <IN|AE> https://<app host> --print     # show the requests, change nothing
+az login --tenant <tenant-id> --allow-no-subscriptions
+infra/entra/branding.sh <tenant-id> <IN|AE> https://<app host>
+```
+
+Then open a sign-in page in English and in Hindi or Arabic and check the logo, background and both footer links.
 
 ## Email (MDV-P1-032)
 

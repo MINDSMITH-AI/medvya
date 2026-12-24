@@ -36,7 +36,7 @@ public static class NotificationEndpoints
 
         // Delivery rate per channel and every failure with its reason code (exit gate 4). Default window: the last 14 days.
         staff.MapGet("/notifications/delivery", async (Guid? facilityId, int? days, [FromServices] INotificationQueries q, [FromServices] TimeProvider clock, CancellationToken ct) =>
-                facilityId is not { } f || f == Guid.Empty ? NoFacility : Results.Ok(await q.DeliveryAsync(f, clock.GetUtcNow().AddDays(-Math.Clamp(days ?? 14, 1, 90)), 100, ct)))
+                facilityId is not { } f || f == Guid.Empty ? NoFacility : Results.Ok(await q.DeliveryAsync(f, clock.GetUtcNow().AddDays(-Math.Clamp(days ?? 14, 1, 90)), 500, ct)))
             .Audited("notification.delivery.read", "notification", "operations");
 
         // The notification centre (D-03) and the board's failed-message marks: ids and kinds only, no patient data, so no purpose-bound audit row.

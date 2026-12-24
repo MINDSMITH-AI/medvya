@@ -74,6 +74,7 @@ flowchart LR
   Identity -->|"Application"| Notifications
   Identity -->|"Application"| Patients
   Identity -->|"Application"| Tenancy
+  Leads -->|"Application"| Audit
   Notifications -->|"Application"| Audit
   Notifications -->|"Application"| Identity
   Notifications -->|"Application"| Patients
