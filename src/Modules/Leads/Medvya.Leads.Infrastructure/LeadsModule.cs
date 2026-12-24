@@ -24,10 +24,12 @@ public sealed class LeadsEmailOptions
 
 public static class LeadsModule
 {
-    public static IServiceCollection AddLeadsModule(this IServiceCollection services, string connectionString, LeadsEmailOptions email) =>
+    public static IServiceCollection AddLeadsModule(this IServiceCollection services, string connectionString, LeadsEmailOptions email, LeadRetentionOptions? retention = null) =>
         services
             .AddDbContext<LeadsDbContext>(o => o.UseNpgsql(PostgresDataSources.For(connectionString)))
             .AddSingleton(email)
+            .AddSingleton(retention ?? new())
+            .AddScoped<LeadRetentionJob>()
             .AddScoped<IDemoRequests, DemoRequests>()
             .AddScoped<IWaitlist, Waitlist>();
 }

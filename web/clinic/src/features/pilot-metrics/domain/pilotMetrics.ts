@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PatientMessage } from '../../schedule/domain/messages';
 
 // GET /v1/schedule/metrics (src/Modules/Scheduling/Medvya.Scheduling.Application/IPilotMetrics.cs): counts, medians and rates only.
 export const pilotMetricIds = ['CheckInSeconds', 'NoShowPercent', 'DoubleBookings', 'ReminderDeliveryPercent'] as const;
@@ -13,8 +14,23 @@ export type PilotMetrics = {
   baselines: Baseline[];
 };
 
-// GET /v1/notifications/delivery (Medvya.Notifications.Application/INotifications.cs): per-channel counts; failures are not shown here.
-export type DeliveryReport = { channels: { channel: string; total: number; delivered: number; failed: number; pending: number }[] };
+// GET /v1/notifications/delivery (Medvya.Notifications.Application/INotifications.cs): per-channel counts and the failed or bounced
+// messages of the window, newest first: kinds, statuses and reason codes, never a patient, address or text.
+export type DeliveryFailure = PatientMessage & { updatedAt: string };
+export type DeliveryReport = { channels: { channel: string; total: number; delivered: number; failed: number; pending: number }[]; failures: DeliveryFailure[] };
+
+export const failureColumns = ['when', 'kind', 'channel', 'status', 'reason'] as const;
+export type FailureColumn = (typeof failureColumns)[number];
+export const failureSort = {
+  when: (f: DeliveryFailure) => f.updatedAt,
+  channel: (f: DeliveryFailure) => f.channel,
+  reason: (f: DeliveryFailure) => f.failureCode,
+};
+export type FailureSortColumn = keyof typeof failureSort;
+export const isFailureSortable = (c: FailureColumn): c is FailureSortColumn => c in failureSort;
+
+/** Failures the server counted but did not send (it lists the newest 500). */
+export const unlistedFailures = (report: DeliveryReport) => Math.max(0, report.channels.reduce((n, c) => n + c.failed, 0) - report.failures.length);
 
 /** The days every number on the report covers: the two weeks a baseline is captured over. */
 export const windowDays = 14;
