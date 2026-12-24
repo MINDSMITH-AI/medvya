@@ -92,8 +92,16 @@ public static partial class MessageCatalog
     internal static CultureInfo Culture(string lang) => CultureInfo.GetCultureInfo(lang switch { "hi" => "hi-IN", "ar" => "ar-AE", _ => "en-IN" });
 
     /// <summary>One regex per registered text: literal parts exact, each slot 1-30 characters.</summary>
-    static readonly Dictionary<string, Regex> Matchers = Texts.SelectMany(g => g.Value.Select(l => (Key: $"{g.Key}.{l.Key}", l.Value.Text)))
+    static readonly Dictionary<string, Regex> Matchers = Texts.SelectMany(g => g.Value.Select(l => (Key: $"{g.Key}.{l.Key}", Text: Validated(l.Value.Subject, l.Value.Text))))
         .ToDictionary(t => t.Key, t => new Regex("^" + string.Join(".{1," + MaxSlotLength + "}", t.Text.Split(Slot).Select(Regex.Escape)) + "$", RegexOptions.CultureInvariant | RegexOptions.Singleline, TimeSpan.FromMilliseconds(50)));
+
+    /// <summary>
+    /// The text, if its only merge fields are the clinic, date and time slots and the subject has none (MDV-P1-006). Any other field, such as
+    /// {diagnosis} or a fourth slot, throws: every template passes here before the catalogue can render, preview or send one.
+    /// </summary>
+    public static string Validated(string subject, string text) =>
+        SlotPattern().Count(text) == 3 && SlotPattern().Replace(text, "").IndexOfAny(['{', '}']) < 0 && subject.IndexOfAny(['{', '}']) < 0
+            ? text : throw new ArgumentException("A message template may hold only the clinic, date and time slots.", nameof(text));
 
     public static string Group(NotificationKind kind) => kind is NotificationKind.Reminder24h or NotificationKind.Reminder2h ? "Reminder" : kind.ToString();
 
