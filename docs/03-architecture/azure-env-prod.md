@@ -1,6 +1,6 @@
 # Azure environment: production (India), target
 
-**Status: planned, not deployed.** There is no production subscription yet; the founder creates it before the pilot and the ids go into the table below (they are not secrets). Until then dev ([azure-env-dev.md](azure-env-dev.md)) is the only environment. Production deploys only from tags, never from a laptop.
+**Status: wired, not deployed (MDV-P1-039).** The parameters (`infra/bicep/prod.bicepparam`), the `infra` workflow option and the release job exist; the owner's ordered steps are in [environments.md](../runbooks/environments.md) and the launch checks in [production-launch.md](../runbooks/production-launch.md). There is no production subscription yet; the founder creates it before the pilot and the ids go into the table below (they are not secrets). Until then dev ([azure-env-dev.md](azure-env-dev.md)) is the only environment. Production deploys only from tags, never from a laptop.
 
 | Item | Value |
 |---|---|
@@ -12,7 +12,7 @@
 
 ## Same as dev, but stronger (already in the templates)
 
-Zone-redundant General Purpose PostgreSQL, 35-day point-in-time restore, ledger digests kept 3,650 days and the immutability policy locked, App Service plan with a staging slot, Defender for Cloud, budget alerts.
+Zone-redundant General Purpose PostgreSQL, 35-day point-in-time restore, ledger digests kept 3,650 days (the owner locks the immutability policy), a Premium v3 App Service plan, budget alerts. Not in the templates: a staging slot (why: `release.yml`), Defender for Cloud, private endpoints for Key Vault and Storage, and the edge below.
 
 ## Edge: Azure Front Door Premium + WAF (to build)
 

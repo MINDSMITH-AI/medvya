@@ -88,7 +88,7 @@ jobs:
         with:
           global-json-file: global.json
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -207,6 +207,7 @@ jobs:
           DB_ADMIN_LOGIN: ci
           ALERT_EMAIL: ci@example.invalid
           OIDC_CLIENT_ID: 00000000-0000-0000-0000-000000000000
+          OIDC_AUTHORITY: https://ci.ciamlogin.com/00000000-0000-0000-0000-000000000000/v2.0
           DEPLOY_PRINCIPAL_ID: 00000000-0000-0000-0000-000000000000
           CONSOLE_CLIENT_ID: 00000000-0000-0000-0000-000000000000
           CONSOLE_OWNER_OBJECT_ID: 00000000-0000-0000-0000-000000000000
@@ -230,7 +231,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -264,7 +265,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
