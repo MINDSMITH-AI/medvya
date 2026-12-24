@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Medvya.Leads.Application\Medvya.Leads.Application.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Medvya.BuildingBlocks.Infrastructure\Medvya.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\Medvya.Leads.Domain\Medvya.Leads.Domain.csproj" />
+    <ProjectReference Include="..\..\Audit\Medvya.Audit.Application\Medvya.Audit.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
