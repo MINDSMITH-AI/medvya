@@ -16,7 +16,10 @@ const metrics = {
   doubleBookingRefusals: 0,
   baselines: [{ metric: 'NoShowPercent', value: 18, method: 'Paper register, every visit', fromDate: '2026-10-05', toDate: '2026-10-18', recordedAt: '2026-10-19T05:30:00Z' }],
 };
-const delivery = { channels: [{ channel: 'Email', total: 40, delivered: 36, failed: 2, pending: 2 }], failures: [] };
+const delivery = { channels: [{ channel: 'Email', total: 40, delivered: 36, failed: 2, pending: 2 }], failures: [
+  { id: 'n-1', appointmentId: 'a-1', kind: 'Reminder24h', channel: 'Email', status: 'Bounced', attempts: 1, failureCode: 'mailboxfull', sendAt: '2026-11-05T04:30:00Z', updatedAt: '2026-11-05T04:31:00Z' },
+  { id: 'n-2', appointmentId: 'a-2', kind: 'Confirmation', channel: 'Sms', status: 'Failed', attempts: 0, failureCode: 'dlt_template_id_missing', sendAt: '2026-11-04T04:30:00Z', updatedAt: '2026-11-04T04:30:00Z' },
+] };
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 async function axe(page: Page) {
@@ -50,6 +53,10 @@ test('the owner sees the pilot numbers beside the baseline, with the check-in ga
   await expect(report).toContainText('Before Medvya: 18% (');
   await expect(report).toContainText('94.7%'); // 36 of 38 messages with an outcome
   expect(asked[0]).toBe(`?facilityId=${facility}&days=14`);
+  // Exit gate 4 (MDV-P1-033): every failure is listed with its reason; a provider code without its own wording is still shown.
+  const failed = page.getByRole('region', { name: 'Failed messages and their reasons' });
+  await expect(failed.getByRole('row', { name: /bounced/ })).toContainText('provider error · mailboxfull');
+  await expect(failed.getByRole('row', { name: /failed/ })).toContainText('SMS template not registered');
   expect(await axe(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Record baseline' }).click();
@@ -74,6 +81,7 @@ test('the report reads right to left in Arabic and stays axe clean', async ({ pa
   await expect(page.getByRole('region', { name: 'مؤشرات التجربة' })).toBeVisible();
   await expect(page.getByText('نسبة عدم الحضور', { exact: true })).toBeVisible();
   await expect(page.getByText('لم تُقَس ولم تُحتسب: 4', { exact: false })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'الرسائل الفاشلة وأسبابها' })).toContainText('mailboxfull');
   expect(await axe(page)).toEqual([]);
 });
 

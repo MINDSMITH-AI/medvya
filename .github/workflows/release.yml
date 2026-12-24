@@ -3,10 +3,13 @@ name: release
 # Build once, promote the same build (docs/runbooks/environments.md). A tag `v*` on main (or a manual run from main) builds the clinic app,
 # the console and the database migrator in `build`, which has NO Azure identity: pnpm install scripts and NuGet build targets never run
 # next to a token that can change Azure. Each environment then deploys that one artifact through deploy-env.yml, which signs in with
-# GitHub OIDC to that environment's own deploy identity. Order: test (automatic) -> dev (required reviewer). Production comes later as a
-# third job after dev (MDV-P1-039); deploy-env.yml's draft-terms check stops it until counsel signs off (MDV-P1-044).
+# GitHub OIDC to that environment's own deploy identity. Order: test (automatic) -> dev (required reviewer) -> prod (a tag only, its own
+# required reviewers, MDV-P1-039); deploy-env.yml's draft-terms check stops prod until counsel signs off (MDV-P1-044).
 # The database is private (MDV-P0-038), so no runner connects to it: the migrator runs as a Container Apps job inside the VNet (MDV-P0-042).
-# shortcut: no staging slot; the web app ships inside the API (/app/). Staging with a slot swap comes with production (MDV-P1-039).
+# shortcut: no staging slot, in production too: the same build has already run on test and dev, and prod restarts on deploy (about 2 minutes).
+# A slot is a second site with its own managed identity (the template names the database login and every role assignment after the one
+# site), and its Hangfire jobs would send every reminder twice. Build it with the user-assigned identity and the job switch it needs.
+# Roll back by tagging the last good commit again as a new version.
 on:
   push:
     tags: ['v*']
@@ -114,3 +117,18 @@ jobs:
     with:
       environment: dev
       version: ${{ needs.build.outputs.version }}
+
+  # Production (MDV-P1-039): the same artifact, only from a tag, after dev, and only once the `prod` environment's reviewers approve.
+  # The gates stay where they are: `build` refused a commit that is not on main or whose CI is not green, and deploy-env.yml refuses
+  # prod while the terms are a draft. Skipped cleanly (green, nothing deployed) while `prod` has no AZURE_WEBAPP_NAME, as test is.
+  deploy-prod:
+    needs: [build, deploy-dev]
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: prod
+      version: ${{ needs.build.outputs.version }}
+      optional: true

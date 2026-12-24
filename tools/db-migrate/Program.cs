@@ -9,11 +9,13 @@ using Npgsql;
 //                                                    Azure: makes a managed identity a login IN ROLE medvya_app / _migrator / _reporting,
 //                                                    or one of the console's logins (_platform, _review, _features, _formulary; DatabaseMigrator.LoginRoles).
 // counts  <connection>                              row count per table (counts only, no data read), for the restore drill.
+// no-synthetic <connection>                         the production check (MDV-P1-039): exit 1 when a seeded synthetic account exists. Run as the
+//                                                    medvya_migrator login; the database job runs it in every environment but dev and test.
 // An Azure host without a password in the connection string signs in with an Entra token (PostgresDataSources).
-const string Usage = "usage: db-migrate admin <connection> [medvya_role=password ...] | db-migrate migrate <connection> | db-migrate entra <connection> <medvya_role> <principal name> <object id> | db-migrate counts <connection>";
+const string Usage = "usage: db-migrate admin <connection> [medvya_role=password ...] | db-migrate migrate <connection> | db-migrate entra <connection> <medvya_role> <principal name> <object id> | db-migrate counts <connection> | db-migrate no-synthetic <connection>";
 var valid = args switch
 {
-    ["admin", _, ..] or ["migrate", _] or ["counts", _] => true,
+    ["admin", _, ..] or ["migrate", _] or ["counts", _] or ["no-synthetic", _] => true,
     ["entra", _, _, _, var oid] => Guid.TryParse(oid, out _),
     _ => false,
 };
@@ -29,6 +31,18 @@ if (command == "counts")
 {
     foreach (var (table, rows) in await DatabaseMigrator.RowCountsAsync(db)) await Console.Out.WriteLineAsync($"{table}\t{rows}");
     return 0;
+}
+
+if (command == "no-synthetic")
+{
+    var found = await DatabaseMigrator.SyntheticAccountsAsync(db);
+    if (found == 0)
+    {
+        await Console.Out.WriteLineAsync("db-migrate no-synthetic: none found");
+        return 0;
+    }
+    await Console.Error.WriteLineAsync($"db-migrate no-synthetic: {found} account(s) of the development sign-in provider; this database holds seeded synthetic data");
+    return 1;
 }
 
 if (command == "entra")
