@@ -81,7 +81,7 @@ BEGIN
 END $$;
 
 -- DELETE only on the tables the application deletes from (#879): replaced opening hours, a removed closure, a replaced payer or
--- emergency contact, freed slots, released holds and removed schedule exceptions. Everything else (patients, memberships, settings
+-- emergency contact, freed slots, released holds, removed schedule exceptions and public-site leads past retention (#872). Everything else (patients, memberships, settings
 -- history, access reviews, the MRN counters, visit history) is never deleted, so a buggy or injected delete cannot remove it either.
 -- Revoked schema-wide first, so a new table (granted DELETE by its schema's default privilege) is covered from its first run.
 REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA tenancy FROM medvya_tenancy;
@@ -93,7 +93,8 @@ BEGIN
     FOREACH t SLICE 1 IN ARRAY ARRAY[['tenancy', 'OperatingHours', 'medvya_tenancy'], ['tenancy', 'Closures', 'medvya_tenancy'],
                                     ['patients', 'PayerCoverages', 'medvya_patients'], ['patients', 'Relationships', 'medvya_patients'],
                                     ['scheduling', 'ScheduleSlots', 'medvya_scheduling'], ['scheduling', 'SlotHolds', 'medvya_scheduling'],
-                                    ['scheduling', 'ScheduleExceptions', 'medvya_scheduling']]
+                                    ['scheduling', 'ScheduleExceptions', 'medvya_scheduling'],
+                                    ['leads', 'DemoRequests', 'medvya_leads'], ['leads', 'Waitlist', 'medvya_leads']]
     LOOP
         IF to_regclass(format('%I.%I', t[1], t[2])) IS NOT NULL THEN
             EXECUTE format('GRANT DELETE ON %I.%I TO %I', t[1], t[2], t[3]);

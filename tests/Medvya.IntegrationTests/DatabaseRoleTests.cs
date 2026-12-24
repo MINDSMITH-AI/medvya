@@ -134,7 +134,8 @@ public class DatabaseRoleTests(PostgresFixture sql) : IClassFixture<PostgresFixt
         await Denied("reporting_user", "SELECT \"Id\" FROM scheduling.\"Templates\" LIMIT 1");
         await Run("leads_user", "SELECT \"Id\" FROM leads.\"DemoRequests\" LIMIT 1");
         await Denied("leads_user", "SELECT \"Id\" FROM patients.\"Patients\" LIMIT 1");
-        await Denied("leads_user", "DELETE FROM leads.\"DemoRequests\"");
+        await Run("leads_user", "DELETE FROM leads.\"DemoRequests\" WHERE false"); // retention (#872)
+        await Run("leads_user", "DELETE FROM leads.\"Waitlist\" WHERE false");
         await Denied("leads_user", "UPDATE leads.\"DemoRequests\" SET \"Name\" = 'x'");
         await Denied("patients_user", "SELECT \"Id\" FROM leads.\"DemoRequests\" LIMIT 1");
         await Run("notifications_user", "SELECT \"Id\" FROM notifications.\"Notifications\" LIMIT 1");
