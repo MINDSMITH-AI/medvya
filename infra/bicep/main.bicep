@@ -1,7 +1,8 @@
 // MDV-P0-006: India dev environment, cheapest viable. Resource-group scope.
 // MDV-P0-038: the database is PostgreSQL Flexible Server, private (VNet-integrated), Entra-only login, customer-managed key.
-// shortcut: dev only. No Defender plans, no staging slot, Storage keeps a public endpoint (private endpoints cost money).
-// Add them before any real patient data or a staging/prod environment (MDV-P1-039).
+// shortcut: no Defender plans, no staging slot, Key Vault and Storage keep a public endpoint (Entra-only, no keys), no Front Door or WAF.
+// prod.bicepparam (MDV-P1-039) sets what the parameters below expose; these four are not built and are open rows of the production
+// checklist (docs/runbooks/production-launch.md): close them before the first real patient record.
 targetScope = 'resourceGroup'
 
 param location string = 'centralindia'
@@ -39,6 +40,8 @@ param emailDataLocation string = 'India'
 param deployPrincipalId string
 @description('Application (client) id of the Entra app registration the staff sign-in uses. Not a secret.')
 param oidcClientId string
+@description('OpenID Connect authority of the staff sign-in. Default: this subscription\'s own tenant (dev and test). Production names its Entra External ID tenant: https://<tenant name>.ciamlogin.com/<tenant id>/v2.0.')
+param oidcAuthority string = '${environment().authentication.loginEndpoint}${tenant().tenantId}/v2.0'
 @description('Monthly budget in the billing currency (INR).')
 param budgetAmount int = 3500
 @description('First day of the budget. Fixed: Azure refuses to move the start date of an existing budget, so utcNow() broke every re-apply in a later month.')
@@ -74,7 +77,7 @@ var appName = 'app-${name}'
 var appHost = '${appName}.azurewebsites.net'
 var consoleName = 'console-${name}'
 var consoleHost = '${consoleName}.azurewebsites.net'
-var tags = { app: 'medvya', env: env, country: country, data: 'synthetic-only' }
+var tags = { app: 'medvya', env: env, country: country, data: env == 'dev' || env == 'test' ? 'synthetic-only' : 'real' }
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'log-${name}'
@@ -610,7 +613,7 @@ resource app 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'DataProtection__KeyVaultKeyId', value: dataProtectionKey[0].properties.keyUri }
         { name: 'Razorpay__KeyVaultUri', value: paymentsVault.properties.vaultUri }
         // Staff sign-in (MDV-P0-011): single-tenant Entra app; the client secret is a Key Vault reference, never a value here.
-        { name: 'Authentication__Oidc__Authority', value: '${environment().authentication.loginEndpoint}${tenant().tenantId}/v2.0' }
+        { name: 'Authentication__Oidc__Authority', value: oidcAuthority }
         { name: 'Authentication__Oidc__ClientId', value: oidcClientId }
         { name: 'Authentication__Oidc__ClientSecret', value: '@Microsoft.KeyVault(VaultName=${vault.name};SecretName=oidc-client-secret)' }
       ])
@@ -764,6 +767,8 @@ AZURE_CLIENT_ID="$ADMIN_CLIENT_ID" ./Medvya.DbMigrate entra "$db;Database=postgr
 AZURE_CLIENT_ID="$ADMIN_CLIENT_ID" ./Medvya.DbMigrate entra "$db;Database=postgres;Username=$ADMIN_NAME" medvya_features "$FEATURES_NAME" "$FEATURES_OBJECT_ID"
 AZURE_CLIENT_ID="$ADMIN_CLIENT_ID" ./Medvya.DbMigrate entra "$db;Database=postgres;Username=$ADMIN_NAME" medvya_formulary "$FORMULARY_NAME" "$FORMULARY_OBJECT_ID"
 AZURE_CLIENT_ID="$MIGRATOR_CLIENT_ID" ./Medvya.DbMigrate migrate "$db;Database=$PGDATABASE;Username=$MIGRATOR_NAME"
+# The production check (MDV-P1-039): beyond dev and test a seeded synthetic account fails the job, so the app does not ship.
+case "$ENVIRONMENT" in dev|test) ;; *) AZURE_CLIENT_ID="$MIGRATOR_CLIENT_ID" ./Medvya.DbMigrate no-synthetic "$db;Database=$PGDATABASE;Username=$MIGRATOR_NAME" ;; esac
 '''
 
 resource dbJob 'Microsoft.App/jobs@2024-03-01' = {
@@ -789,6 +794,7 @@ resource dbJob 'Microsoft.App/jobs@2024-03-01' = {
         env: [
           { name: 'PGHOST', value: postgres.outputs.fqdn }
           { name: 'PGDATABASE', value: databaseName }
+          { name: 'ENVIRONMENT', value: env }
           { name: 'STORAGE', value: storage.name }
           { name: 'ADMIN_CLIENT_ID', value: dbAdmin.properties.clientId }
           { name: 'ADMIN_NAME', value: dbAdmin.name }

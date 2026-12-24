@@ -32,7 +32,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30 # about 13 to deploy the clinic app and 5 the console
-    environment: ${{ inputs.environment }} # its federated credential trusts this environment only; dev needs a reviewer
+    environment: ${{ inputs.environment }} # its federated credential trusts this environment only; dev and prod need a reviewer
     concurrency:
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
