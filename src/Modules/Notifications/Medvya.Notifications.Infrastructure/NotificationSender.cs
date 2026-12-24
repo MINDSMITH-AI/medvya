@@ -11,8 +11,8 @@ using Microsoft.Extensions.Options;
 namespace Medvya.Notifications.Infrastructure;
 
 /// <summary>
-/// Sends what is due (MDV-P1-032/033). Per message, in order: the visit has not started, the patient consents to the channel
-/// (checked now, not when it was queued), an address exists, the text is made and, for SMS, matches a registered DLT template.
+/// Sends what is due (MDV-P1-032/033). Per message, in order: the visit has not started, the practice still sends this message and the patient
+/// consents to the channel (both checked now, not when it was queued), an address exists, the text is made and, for SMS, matches a registered DLT template.
 /// SMS waits out the practice's quiet hours. A failed try is retried with backoff up to MaxAttempts and then shown as Failed; a message that can never be sent is Failed at
 /// once. Nothing personal is logged or stored: only ids, status and short codes.
 /// </summary>
@@ -54,6 +54,9 @@ public sealed partial class NotificationSender(
         try
         {
             if (n.Kind is not (NotificationKind.Cancelled or NotificationKind.SeriesCancelled or NotificationKind.NeedsRebooking) && now >= n.AppointmentStart) { await EndAsync(n, now, NotificationStatus.Suppressed, "visit_started", ct); return; }
+            var prefs = await preferences.GetAsync(ct);
+            // Saving cancels what is queued; this catches a message whose event was being handled during that save.
+            if (!prefs.Allows(n.Kind) || !prefs.Allows(n.Channel)) { await EndAsync(n, now, NotificationStatus.Cancelled, "turned_off", ct); return; }
             if (!await consent.AllowsAsync(n.PatientId, n.Channel, ct)) { await EndAsync(n, now, NotificationStatus.Suppressed, "no_consent", ct); return; }
             var contact = await contacts.FindAsync(n.PatientId, ct);
             var address = contact is null ? null : n.Channel == NotificationChannel.Email ? contact.Email : contact.Mobile;
@@ -61,7 +64,6 @@ public sealed partial class NotificationSender(
             var facility = await facilities.FindAsync(n.FacilityId, ct) ?? throw new PermanentFailure("facility_missing");
 
             var zone = TimeZoneInfo.FindSystemTimeZoneById(facility.TimeZone);
-            var prefs = await preferences.GetAsync(ct);
             if (n.Channel == NotificationChannel.Sms)
             {
                 // Quiet hours: no SMS inside the window; wait for its end (the visit-started check above then drops it if the visit came first).
