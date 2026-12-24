@@ -2435,6 +2435,7 @@
   "audit.actionName.invitation.create": "Invitation sent",
   "audit.actionName.invitation.resend": "Invitation resent",
   "audit.actionName.invitation.revoke": "Invitation revoked",
+  "audit.actionName.lead.retention.delete": "Old demo and waitlist requests deleted",
   "audit.actionName.licence.reject": "Licence rejected",
   "audit.actionName.licence.verify": "Licence verified",
   "audit.actionName.notification.delivery.read": "Message delivery report viewed",

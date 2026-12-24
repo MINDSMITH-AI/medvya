@@ -2434,6 +2434,7 @@
   "audit.actionName.invitation.create": "إرسال دعوة",
   "audit.actionName.invitation.resend": "إعادة إرسال دعوة",
   "audit.actionName.invitation.revoke": "إلغاء دعوة",
+  "audit.actionName.lead.retention.delete": "حذف طلبات العرض وقائمة الانتظار القديمة",
   "audit.actionName.licence.reject": "رفض الترخيص",
   "audit.actionName.licence.verify": "التحقق من الترخيص",
   "audit.actionName.notification.delivery.read": "عرض تقرير تسليم الرسائل",

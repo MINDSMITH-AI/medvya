@@ -2413,6 +2413,7 @@
   "audit.actionName.invitation.create": "आमंत्रण भेजा",
   "audit.actionName.invitation.resend": "आमंत्रण फिर भेजा",
   "audit.actionName.invitation.revoke": "आमंत्रण रद्द",
+  "audit.actionName.lead.retention.delete": "पुराने डेमो और प्रतीक्षा-सूची अनुरोध हटाए गए",
   "audit.actionName.licence.reject": "लाइसेंस अस्वीकार",
   "audit.actionName.licence.verify": "लाइसेंस सत्यापित",
   "audit.actionName.notification.delivery.read": "संदेश डिलीवरी रिपोर्ट देखी",
