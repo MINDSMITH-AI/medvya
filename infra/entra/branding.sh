@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # MDV-P1-060: Entra External ID company branding for the hosted email-code, MFA set-up and recovery pages (the parts of the 6 Nov
-# sign-in design Medvya does not render). Logo, background colour, sign-in text and privacy/terms links per country, from files in
-# this repo; no secret anywhere. Idempotent: every run sets the same values (PATCH/PUT), and creates a localization only if missing.
+# sign-in design Medvya does not render). Logos, background, colour, split layout, sign-in text and privacy/terms links per
+# country, from files in this repo (Microsoft Graph v1.0 organizationalBranding); no secret anywhere. One country per tenant: the
+# default branding is tenant-wide, so the other country's run would replace it. Idempotent: every run sets the same values (PATCH/PUT), and creates a localization only if missing.
 #
 #   az login --tenant <tenant-id> --allow-no-subscriptions     # an Organizational Branding Administrator of that tenant
 #   infra/entra/branding.sh <tenant-id> <IN|AE> <site-url> [--print]
 #
 # --print shows the request bodies and changes nothing. Run by a person, never by CI; record each run in
-# docs/05-delivery/session-handoff.md. Entra hosted pages take only a logo, colours, background and text: no layout changes.
+# docs/05-delivery/session-handoff.md. Entra's layout choice is limited to its templates: the two-panel one is the closest to the design.
 set -euo pipefail
 
 usage() { echo "usage: $0 <tenant-id> <IN|AE> <https site url> [--print]" >&2; exit 2; }
@@ -24,15 +25,23 @@ graph="https://graph.microsoft.com/v1.0/organization/$tenant/branding"
 
 colour=$(jq -er '.color["brand-950"]' "$repo/packages/tokens/src/tokens.json")
 # shortcut: privacy and terms both open the trust centre until the legal pages exist (P1-044); then point each at its own page.
-links=$(jq -n --arg u "$site/trust" '{customPrivacyAndCookiesUrl: $u, customTermsOfUseUrl: $u}')
+[ $((${#site} + 6)) -le 128 ] || { echo "$site/trust is over Graph's 128 characters for a footer link" >&2; exit 2; }
+# The links live in the page footer, so turn it on and unhide them; verticalSplit is the design's brand panel beside the form.
+links=$(jq -n --arg u "$site/trust" '{customPrivacyAndCookiesUrl: $u, customTermsOfUseUrl: $u,
+  loginPageLayoutConfiguration: {layoutTemplateType: "verticalSplit", isHeaderShown: false, isFooterShown: true},
+  loginPageTextVisibilitySettings: {hidePrivacyAndCookies: false, hideTermsOfUse: false}}')
 default=$(jq -e --arg c "$colour" --argjson l "$links" '.default + {backgroundColor: $c} + $l' "$dir/$country.json")
 locales=$(jq -er '.localizations | keys[]' "$dir/$country.json")
+# Only String properties are documented as inherited from the default, so every localization gets its own copy of the images.
+images="bannerLogo:banner-logo.png squareLogo:square-logo.png backgroundImage:background.png"
 localized() { jq -e --argjson links "$links" --arg c "$colour" --arg id "$1" '.localizations[$id] + {backgroundColor: $c} + $links' "$dir/$country.json"; }
 
 if [[ $print == --print ]]; then
   echo "PATCH $graph (default)"; echo "$default"
   for l in $locales; do echo "PATCH or POST $graph/localizations/$l"; localized "$l"; done
-  echo "PUT $graph/localizations/0/bannerLogo < banner-logo.png"; echo "PUT $graph/localizations/0/squareLogo < square-logo.png"
+  for l in 0 $locales; do
+    for image in $images; do echo "PUT $graph/localizations/$l/${image%%:*} < ${image#*:}"; done
+  done
   exit 0
 fi
 
@@ -55,8 +64,10 @@ echo "branding default: set"
 
 # Images are binary, which az rest does not send intact; curl gets a short-lived token on stdin, never on the command line.
 token=$(az account get-access-token --resource-type ms-graph --query accessToken -o tsv)
-for image in bannerLogo:banner-logo.png squareLogo:square-logo.png; do
-  printf 'Authorization: Bearer %s\n' "$token" | curl -fsS -X PUT -H @- -H "Content-Type: image/png" \
-    --data-binary "@$dir/${image#*:}" "$graph/localizations/0/${image%%:*}" -o /dev/null
-  echo "branding ${image%%:*}: set"
+for l in 0 $locales; do
+  for image in $images; do
+    printf 'Authorization: Bearer %s\n' "$token" | curl -fsS -X PUT -H @- -H "Content-Type: image/png" \
+      --data-binary "@$dir/${image#*:}" "$graph/localizations/$l/${image%%:*}" -o /dev/null
+    echo "branding $l ${image%%:*}: set"
+  done
 done
