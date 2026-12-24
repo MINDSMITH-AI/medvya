@@ -5,6 +5,7 @@ import { Card, Button, Field, Input, StickyActionBar, Detail, DetailList } from 
 import { cardBar, fieldError } from '../../settings/components/fieldStyles';
 import { pilotMetricIds, windowDays, type BaselineInput, type PilotMetricId, type PilotMetrics } from '../domain/pilotMetrics';
 import { SelectField } from '../../forms/components/SelectField';
+import DeliveryFailures, { type FailuresView } from './DeliveryFailures';
 
 type Props = {
   state: 'loading' | 'ready' | 'forbidden' | 'error';
@@ -13,6 +14,7 @@ type Props = {
   delivery: { percent: number | null; delivered: number; settled: number } | null;
   deliveryFailed: boolean;
   deliveryForbidden: boolean;
+  failures: FailuresView | null;
   form: UseFormReturn<BaselineInput>;
   saving: boolean;
   saveFailed: boolean;
@@ -71,6 +73,8 @@ export default function PilotMetricsPanel(p: Props) {
             baseline={baseline('ReminderDeliveryPercent')} />
         </DetailList>
       </Card>
+
+      {p.failures && <DeliveryFailures {...p.failures} />}
 
       <Card title={t('pilotMetrics.recordTitle')} intro={t('pilotMetrics.recordIntro')}>
         <form noValidate onSubmit={p.onSubmit} className="grid gap-4 md:grid-cols-2">

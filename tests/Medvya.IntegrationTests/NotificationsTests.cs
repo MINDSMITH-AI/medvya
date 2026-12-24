@@ -533,6 +533,9 @@ public sealed partial class NotificationsTests(PostgresFixture sql) : IClassFixt
         var views = await InScope(sp => sp.GetRequiredService<INotificationQueries>().ForAppointmentAsync(h.Facility, row.AppointmentId));
         var view = views.Single(v => v.Id == row.Id);
         Assert.Equal((NotificationStatus.Bounced, "mailboxfullscript"), (view.Status, view.FailureCode)); // a code, never free text
+        // Exit gate 4 (MDV-P1-033): the delivery report the dashboard reads lists it with that reason.
+        var report = await InScope(sp => sp.GetRequiredService<INotificationQueries>().DeliveryAsync(h.Facility, h.Clock.GetUtcNow().AddDays(-1)));
+        Assert.Contains(report.Failures, f => f.Id == row.Id && f.FailureCode == "mailboxfullscript");
     }
 
     [Fact]
