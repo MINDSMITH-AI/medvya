@@ -11,7 +11,7 @@ on:
     inputs:
       environment:
         type: choice
-        options: [dev, test]
+        options: [dev, test, prod]
         required: true
 
 permissions:
@@ -28,6 +28,8 @@ env:
   # Read by the .bicepparam file (readEnvironmentVariable). Entra ids, not secrets.
   DB_ADMIN_OBJECT_ID: ${{ vars.AZURE_DB_ADMIN_OBJECT_ID }}
   OIDC_CLIENT_ID: ${{ vars.STAFF_SIGNIN_CLIENT_ID }}
+  # prod only: the authority of its Entra External ID tenant (prod.bicepparam); dev and test use the subscription's tenant.
+  OIDC_AUTHORITY: ${{ vars.STAFF_SIGNIN_AUTHORITY }}
   DEPLOY_PRINCIPAL_ID: ${{ vars.AZURE_DEPLOY_PRINCIPAL_ID }}
   # Platform console (docs/runbooks/platform-console-azure.md): its app registration and first owner.
   CONSOLE_CLIENT_ID: ${{ vars.CONSOLE_SIGNIN_CLIENT_ID }}

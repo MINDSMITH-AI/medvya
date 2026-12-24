@@ -78,7 +78,8 @@ resource server 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     dataEncryption: { type: 'AzureKeyVault', primaryKeyURI: cmkKeyUri, primaryUserAssignedIdentityId: cmkIdentityId }
     storage: { storageSizeGB: storageSizeGB, autoGrow: 'Enabled' }
     // shortcut: with a customer-managed key, geo backup also needs a key and an identity in the paired region (dataEncryption.geoBackupKeyURI,
-    // geoBackupUserAssignedIdentityId); not passed yet, so geoRedundantBackup=true fails. Add them with the first production server (MDV-P1-039).
+    // geoBackupUserAssignedIdentityId); not passed yet, so geoRedundantBackup=true fails. prod.bicepparam turns it off (MDV-P1-039); it can only be
+    // chosen when a server is created, so build this before the first apply if the owner wants a copy in South India.
     backup: { backupRetentionDays: pitrRetentionDays, geoRedundantBackup: geoRedundantBackup ? 'Enabled' : 'Disabled' }
     highAvailability: { mode: haEnabled ? 'ZoneRedundant' : 'Disabled' }
   }
