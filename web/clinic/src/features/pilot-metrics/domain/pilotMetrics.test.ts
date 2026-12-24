@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { baselineBody, baselineSchema, checkInGap, deliveryPercent } from './pilotMetrics';
+import { baselineBody, baselineSchema, checkInGap, deliveryPercent, unlistedFailures } from './pilotMetrics';
 
 describe('pilot metrics', () => {
   it('counts delivery over messages with an outcome only', () => {
     expect(deliveryPercent({ channels: [
       { channel: 'Email', total: 10, delivered: 7, failed: 1, pending: 2 },
       { channel: 'Sms', total: 4, delivered: 2, failed: 1, pending: 1 },
-    ] })).toEqual({ percent: 81.8, delivered: 9, settled: 11 });
-    expect(deliveryPercent({ channels: [{ channel: 'Email', total: 3, delivered: 0, failed: 0, pending: 3 }] }).percent).toBeNull();
+    ], failures: [] })).toEqual({ percent: 81.8, delivered: 9, settled: 11 });
+    expect(deliveryPercent({ channels: [{ channel: 'Email', total: 3, delivered: 0, failed: 0, pending: 3 }], failures: [] }).percent).toBeNull();
   });
 
   it('reports the gap to the 60 s check-in target, or none without returning patients', () => {
@@ -27,5 +27,13 @@ describe('pilot metrics', () => {
     expect(issues({ value: '-1' })).toEqual(['value']);
     expect(issues({ method: '  ' })).toEqual(['method']);
     expect(issues({ toDate: '2026-10-01' })).toEqual(['toDate']);
+  });
+});
+
+describe('unlistedFailures', () => {
+  it('counts the failures the server did not send', () => {
+    const channels = [{ channel: 'Email', total: 3, delivered: 1, failed: 2, pending: 0 }];
+    expect(unlistedFailures({ channels, failures: [] })).toBe(2);
+    expect(unlistedFailures({ channels: [], failures: [] })).toBe(0);
   });
 });
