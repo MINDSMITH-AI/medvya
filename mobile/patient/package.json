@@ -18,7 +18,7 @@
     "@medvya/tokens": "workspace:*",
     "@medvya/ui-native": "workspace:*",
     "@tanstack/react-query": "5.108.7",
-    "expo": "~58.0.25",
+    "expo": "~59.0.1",
     "expo-constants": "~58.0.16",
     "expo-linking": "~58.0.17",
     "expo-local-authentication": "~58.0.3",
